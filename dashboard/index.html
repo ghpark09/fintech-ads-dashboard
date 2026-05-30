@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROAS LIVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #09090f;
+  --surface:   #0e0e18;
+  --surface2:  #141420;
+  --border:    rgba(255,255,255,0.055);
+  --border-hi: rgba(255,255,255,0.10);
+  --text:      #c9cde6;
+  --muted:     rgba(201,205,230,0.38);
+  --accent:    #10d98e;
+  --accent-bg: rgba(16,217,142,0.07);
+  --danger:    #f46f6f;
+  --warn:      #f5a432;
+  --sky:       #4fa8ff;
+  --violet:    #9b8df8;
+
+  --ch-구글:    #4fa8ff;
+  --ch-메타:    #9b8df8;
+  --ch-네이버:  #10d98e;
+  --ch-카카오:  #f5a432;
+}
+
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* ── HEADER ──────────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(9,9,15,0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--accent-bg);
+  border: 1px solid rgba(16,217,142,0.25);
+  display: grid;
+  place-items: center;
+}
+
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  transition: border-color 0.3s, color 0.3s;
+}
+
+.status-badge.live {
+  border-color: rgba(16,217,142,0.3);
+  color: var(--accent);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+
+.dot.streaming { background: var(--warn); animation: blink 0.9s infinite; }
+.dot.live      { background: var(--accent); animation: blink 2.2s infinite; }
+.dot.error     { background: var(--danger); }
+
+@keyframes blink {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.25; }
+}
+
+.header-date {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ── PROGRESS ────────────────────────────────────────────────── */
+.progress-track {
+  height: 1.5px;
+  background: var(--border);
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.12s linear;
+  box-shadow: 0 0 8px rgba(16,217,142,0.35);
+}
+
+/* ── LAYOUT ──────────────────────────────────────────────────── */
+.page {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 24px 28px 48px;
+}
+
+/* ── KPI STRIP ───────────────────────────────────────────────── */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--border);
+  gap: 1px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+@media (max-width: 768px) {
+  .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
+
+.kpi {
+  background: var(--surface);
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.015) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.kpi-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 9px;
+}
+
+.kpi-val {
+  font-family: 'DM Mono', monospace;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1;
+  transition: color 0.4s;
+}
+
+.kpi-val.flash {
+  color: var(--accent);
+}
+
+.kpi-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* ── MID GRID ────────────────────────────────────────────────── */
+.mid {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 900px) {
+  .mid { grid-template-columns: 1fr; }
+}
+
+/* ── PANEL ───────────────────────────────────────────────────── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 24px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.panel-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.row-count {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* ── CHANNEL BARS ────────────────────────────────────────────── */
+.ch-item {
+  margin-bottom: 20px;
+  opacity: 0;
+  transform: translateX(-10px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.ch-item.show { opacity: 1; transform: translateX(0); }
+
+.ch-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 5px;
+}
+
+.ch-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ch-roas {
+  font-family: 'DM Mono', monospace;
+  font-size: 22px;
+  font-weight: 500;
+  transition: color 0.3s;
+}
+
+.ch-meta {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 8px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.bar-track {
+  height: 2.5px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── LIVE FEED ───────────────────────────────────────────────── */
+.feed {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.feed-item {
+  display: grid;
+  grid-template-columns: 52px 1fr 58px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(-5px);
+  animation: feedIn 0.22s ease forwards;
+}
+
+@keyframes feedIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.feed-badge {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.badge-구글   { background: rgba(79,168,255,0.13); color: var(--ch-구글);  }
+.badge-메타   { background: rgba(155,141,248,0.13); color: var(--ch-메타);  }
+.badge-네이버 { background: rgba(16,217,142,0.13);  color: var(--ch-네이버);}
+.badge-카카오 { background: rgba(245,164,50,0.13);  color: var(--ch-카카오);}
+
+.feed-name {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-roas {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* ── CAMPAIGN SECTION ────────────────────────────────────────── */
+.campaign-section {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+}
+
+.campaign-section.show {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tab {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tab:hover { border-color: var(--border-hi); color: var(--text); }
+
+.tab.on {
+  background: var(--accent-bg);
+  border-color: rgba(16,217,142,0.3);
+  color: var(--accent);
+}
+
+/* ── TABLE ───────────────────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; margin-top: 16px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+th {
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}
+
+th:hover { color: var(--text); }
+th.sort-asc::after  { content: ' ▲'; }
+th.sort-desc::after { content: ' ▼'; }
+
+td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+td.mono { font-family: 'DM Mono', monospace; font-size: 11.5px; }
+
+tr:last-child td { border-bottom: none; }
+
+tr:hover td { background: rgba(255,255,255,0.018); }
+
+/* ── ROAS COLORS ─────────────────────────────────────────────── */
+.rc-ex { color: var(--accent); }
+.rc-gd { color: var(--sky);    }
+.rc-ok { color: var(--warn);   }
+.rc-bd { color: var(--danger); }
+
+/* ── ROAS PILL ───────────────────────────────────────────────── */
+.pill {
+  display: inline-block;
+  font-family: 'DM Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.pill.rc-ex { background: rgba(16,217,142,0.10); }
+.pill.rc-gd { background: rgba(79,168,255,0.10); }
+.pill.rc-ok { background: rgba(245,164,50,0.10);  }
+.pill.rc-bd { background: rgba(244,111,111,0.10); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+        <rect x="0" y="5" width="2.5" height="5" rx="0.5" fill="#10d98e"/>
+        <rect x="3" y="2.5" width="2.5" height="7.5" rx="0.5" fill="#10d98e" opacity="0.7"/>
+        <rect x="6" y="0" width="2.5" height="10" rx="0.5" fill="#10d98e" opacity="0.4"/>
+        <circle cx="8.5" cy="0.5" r="1.2" fill="#10d98e"/>
+      </svg>
+    </div>
+    ROAS LIVE
+  </div>
+
+  <div class="status-badge" id="badge">
+    <div class="dot" id="dot"></div>
+    <span id="statusTxt">CONNECTING</span>
+  </div>
+
+  <div class="header-date" id="hDate">—</div>
+</header>
+
+<div class="progress-track">
+  <div class="progress-fill" id="pgBar"></div>
+</div>
+
+<main class="page">
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="kpi-label">총 광고비</div>
+      <div class="kpi-val" id="vCost">₩0</div>
+      <div class="kpi-sub" id="sCost">&nbsp;</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">총 매출 (AF)</div>
+      <div class="kpi-val" id="vRev">₩0</div>
+      <div class="kpi-sub" id="sRev">&nbsp;</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">ROAS</div>
+      <div class="kpi-val rc-ex" id="vRoas">—</div>
+      <div class="kpi-sub">매출 ÷ 비용</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">구매 (AF)</div>
+      <div class="kpi-val" id="vPur">0</div>
+      <div class="kpi-sub" id="sPur">&nbsp;</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">노출</div>
+      <div class="kpi-val" id="vImp">0</div>
+      <div class="kpi-sub" id="sImp">&nbsp;</div>
+    </div>
+  </div>
+
+  <!-- MID: channel bars + live feed -->
+  <div class="mid">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-label">채널별 ROAS</div>
+      </div>
+      <div id="chBars"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-label">LIVE FEED</div>
+        <div class="row-count" id="rowCount">0 / —</div>
+      </div>
+      <div class="feed" id="feedEl"></div>
+    </div>
+  </div>
+
+  <!-- CAMPAIGN TABLE -->
+  <div class="panel campaign-section" id="cmpSection">
+    <div class="panel-head">
+      <div class="panel-label">캠페인 성과</div>
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-ch="all" onclick="setFilter('all')">전체</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead id="thead">
+          <tr>
+            <th onclick="setSort('채널')">채널</th>
+            <th onclick="setSort('캠페인')">캠페인</th>
+            <th onclick="setSort('cost')">광고비</th>
+            <th onclick="setSort('revenue')">매출</th>
+            <th onclick="setSort('purchase')">구매</th>
+            <th onclick="setSort('ROAS')">ROAS</th>
+            <th onclick="setSort('CPA')">CPA</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── STATE ─────────────────────────────────────────────────────────
+const S = {
+  cost: 0, revenue: 0, purchase: 0, impressions: 0, clicks: 0,
+  ch: {},   // { name: { cost, revenue, purchase, imp } }
+  cmp: {},  // { 'ch|cmp': { 채널, 캠페인, cost, revenue, purchase } }
+  n: 0, total: 0,
+  maxRoas: 0.01,
+  filter: 'all',
+  sortKey: 'cost',
+  sortAsc: false,
+};
+
+// ── FORMATTERS ────────────────────────────────────────────────────
+const W = v => {
+  if (v >= 1e8)  return '₩' + (v / 1e8).toFixed(1) + '억';
+  if (v >= 1e6)  return '₩' + (v / 1e6).toFixed(2) + 'M';
+  if (v >= 1e3)  return '₩' + (v / 1e3).toFixed(0) + 'K';
+  return '₩' + Math.round(v).toLocaleString();
+};
+const N = v => {
+  if (v >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+  return Math.round(v).toLocaleString();
+};
+const R = v => (v == null || isNaN(v)) ? '—' : (+v).toFixed(2);
+
+function rc(v) {
+  if (v == null) return '';
+  if (v >= 10)   return 'rc-ex';
+  if (v >= 5)    return 'rc-gd';
+  if (v >= 2)    return 'rc-ok';
+  return 'rc-bd';
+}
+
+function chColor(ch) {
+  const m = { '구글': '#4fa8ff', '메타': '#9b8df8', '네이버': '#10d98e', '카카오': '#f5a432' };
+  return m[ch] || '#6b7280';
+}
+
+// ── ANIMATED COUNTER ──────────────────────────────────────────────
+function tick(el, target, fmt, ms = 220) {
+  if (el._r) cancelAnimationFrame(el._r);
+  const from = parseFloat(el.dataset.v ?? 0);
+  el.dataset.v = target;
+  const t0 = performance.now();
+  const run = t => {
+    const p = Math.min((t - t0) / ms, 1);
+    const e = 1 - (1 - p) ** 3;
+    el.textContent = fmt(from + (target - from) * e);
+    el._r = p < 1 ? requestAnimationFrame(run) : null;
+  };
+  el._r = requestAnimationFrame(run);
+}
+
+// ── KPI UPDATE ────────────────────────────────────────────────────
+function updateKPIs() {
+  tick(document.getElementById('vCost'), S.cost,     W);
+  tick(document.getElementById('vRev'),  S.revenue,  W);
+  tick(document.getElementById('vPur'),  S.purchase, v => Math.round(v).toLocaleString());
+  tick(document.getElementById('vImp'),  S.impressions, N);
+
+  const roas = S.cost > 0 ? S.revenue / S.cost : 0;
+  const roasEl = document.getElementById('vRoas');
+  roasEl.className = 'kpi-val ' + (rc(roas) || 'rc-ex');
+  tick(roasEl, roas, R);
+
+  if (S.purchase > 0) {
+    document.getElementById('sPur').textContent = 'CPA ' + W(S.cost / S.purchase);
+  }
+  if (S.impressions > 0 && S.clicks > 0) {
+    document.getElementById('sImp').textContent =
+      'CTR ' + (S.clicks / S.impressions * 100).toFixed(2) + '%';
+  }
+  if (S.cost > 0) {
+    document.getElementById('sCost').textContent = N(S.cost) + '원';
+    document.getElementById('sRev').textContent  = N(S.revenue) + '원';
+  }
+}
+
+// ── CHANNEL BARS ──────────────────────────────────────────────────
+function updateChBars() {
+  const entries = Object.entries(S.ch)
+    .map(([ch, d]) => ({ ch, roas: d.cost > 0 ? d.revenue / d.cost : 0, ...d }))
+    .sort((a, b) => b.roas - a.roas);
+
+  const maxR = Math.max(S.maxRoas, ...entries.map(e => e.roas));
+  if (maxR > S.maxRoas) S.maxRoas = maxR;
+
+  entries.forEach(({ ch, roas, cost, revenue, purchase }) => {
+    let el = document.getElementById('ch-' + ch);
+    const color = chColor(ch);
+
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'ch-item';
+      el.id = 'ch-' + ch;
+      el.innerHTML = `
+        <div class="ch-top">
+          <div class="ch-name" style="color:${color}">${ch}</div>
+          <div class="ch-roas ${rc(roas)}" id="cr-${ch}">${R(roas)}</div>
+        </div>
+        <div class="ch-meta">
+          <span id="cc-${ch}">${W(cost)}</span>
+          <span id="cv-${ch}">${W(revenue)}</span>
+          <span id="cp-${ch}">${purchase.toLocaleString()}건</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="cb-${ch}" style="background:${color}"></div>
+        </div>`;
+      document.getElementById('chBars').appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+    } else {
+      const rEl = document.getElementById('cr-' + ch);
+      rEl.className = 'ch-roas ' + (rc(roas) || 'rc-ex');
+      rEl.textContent = R(roas);
+      document.getElementById('cc-' + ch).textContent = W(cost);
+      document.getElementById('cv-' + ch).textContent = W(revenue);
+      document.getElementById('cp-' + ch).textContent = purchase.toLocaleString() + '건';
+    }
+
+    const pct = (roas / S.maxRoas * 100).toFixed(1);
+    document.getElementById('cb-' + ch).style.width = pct + '%';
+  });
+}
+
+// ── LIVE FEED ──────────────────────────────────────────────────────
+const FEED_MAX = 9;
+
+function addFeed(row) {
+  const feed  = document.getElementById('feedEl');
+  const roas  = row['ROAS'];
+  const ch    = row['채널'] || '';
+  const name  = (row['소재'] || '').replace(/_v\d+$/, '').substring(0, 24);
+
+  const item = document.createElement('div');
+  item.className = 'feed-item';
+  item.innerHTML = `
+    <span class="feed-badge badge-${ch}">${ch}</span>
+    <span class="feed-name">${name}</span>
+    <span class="feed-roas ${rc(roas)}">${R(roas)}</span>`;
+
+  feed.insertBefore(item, feed.firstChild);
+
+  while (feed.children.length > FEED_MAX) {
+    const old = feed.lastChild;
+    old.style.transition = 'opacity 0.18s';
+    old.style.opacity = '0';
+    setTimeout(() => old?.remove(), 200);
+  }
+}
+
+// ── CAMPAIGN TABLE ────────────────────────────────────────────────
+function renderTable() {
+  const rows = Object.values(S.cmp)
+    .filter(d => S.filter === 'all' || d.채널 === S.filter)
+    .map(d => ({
+      ...d,
+      ROAS: d.cost > 0 ? d.revenue / d.cost : null,
+      CPA:  d.purchase > 0 ? d.cost / d.purchase : null,
+    }))
+    .sort((a, b) => {
+      const av = a[S.sortKey] ?? -Infinity;
+      const bv = b[S.sortKey] ?? -Infinity;
+      return S.sortAsc ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
+    });
+
+  document.getElementById('tbody').innerHTML = rows.map(d => `
+    <tr>
+      <td><span class="feed-badge badge-${d.채널}">${d.채널}</span></td>
+      <td style="font-size:12px">${d.캠페인 || ''}</td>
+      <td class="mono">${W(d.cost)}</td>
+      <td class="mono">${W(d.revenue)}</td>
+      <td class="mono">${(d.purchase || 0).toLocaleString()}</td>
+      <td><span class="pill ${rc(d.ROAS)}">${R(d.ROAS)}</span></td>
+      <td class="mono">${d.CPA ? W(d.CPA) : '—'}</td>
+    </tr>`).join('');
+
+  // Update sort headers
+  document.querySelectorAll('#thead th').forEach(th => {
+    th.classList.remove('sort-asc', 'sort-desc');
+    const key = th.getAttribute('onclick')?.match(/'(.+)'/)?.[1];
+    if (key === S.sortKey) th.classList.add(S.sortAsc ? 'sort-asc' : 'sort-desc');
+  });
+}
+
+window.setSort = function(k) {
+  if (S.sortKey === k) S.sortAsc = !S.sortAsc;
+  else { S.sortKey = k; S.sortAsc = false; }
+  renderTable();
+};
+
+window.setFilter = function(ch) {
+  S.filter = ch;
+  document.querySelectorAll('.tab').forEach(t =>
+    t.classList.toggle('on', t.dataset.ch === ch));
+  renderTable();
+};
+
+function buildTabs() {
+  const channels = [...new Set(Object.values(S.cmp).map(d => d.채널))].sort();
+  const container = document.getElementById('tabs');
+  container.querySelectorAll('[data-ch]:not([data-ch="all"])').forEach(t => t.remove());
+  channels.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'tab';
+    btn.dataset.ch = ch;
+    btn.textContent = ch;
+    btn.style.setProperty('--ch-color', chColor(ch));
+    btn.onclick = () => setFilter(ch);
+    container.appendChild(btn);
+  });
+}
+
+function revealTable() {
+  buildTabs();
+  renderTable();
+  const sec = document.getElementById('cmpSection');
+  requestAnimationFrame(() => sec.classList.add('show'));
+}
+
+// ── SSE ───────────────────────────────────────────────────────────
+function connect() {
+  const dot   = document.getElementById('dot');
+  const badge = document.getElementById('badge');
+  const stxt  = document.getElementById('statusTxt');
+
+  dot.className   = 'dot streaming';
+  badge.className = 'status-badge';
+  stxt.textContent = 'STREAMING';
+
+  const es = new EventSource('/api/stream');
+
+  es.onmessage = e => {
+    const msg = JSON.parse(e.data);
+
+    if (msg.type === 'start') {
+      S.total = msg.total;
+    }
+
+    if (msg.type === 'row') {
+      const r = msg.data;
+      S.n++;
+
+      S.cost        += r['비용']         || 0;
+      S.revenue     += r['구매매출_af']   || 0;
+      S.purchase    += r['구매_af']       || 0;
+      S.impressions += r['노출']          || 0;
+      S.clicks      += r['클릭_ch']       || 0;
+
+      const ch = r['채널'];
+      if (ch) {
+        if (!S.ch[ch]) S.ch[ch] = { cost: 0, revenue: 0, purchase: 0, imp: 0 };
+        S.ch[ch].cost     += r['비용']        || 0;
+        S.ch[ch].revenue  += r['구매매출_af']  || 0;
+        S.ch[ch].purchase += r['구매_af']     || 0;
+        S.ch[ch].imp      += r['노출']        || 0;
+      }
+
+      const key = `${ch}|${r['캠페인']}`;
+      if (!S.cmp[key]) S.cmp[key] = { 채널: ch, 캠페인: r['캠페인'], cost: 0, revenue: 0, purchase: 0 };
+      S.cmp[key].cost     += r['비용']        || 0;
+      S.cmp[key].revenue  += r['구매매출_af']  || 0;
+      S.cmp[key].purchase += r['구매_af']     || 0;
+
+      if (r['일']) document.getElementById('hDate').textContent = r['일'];
+      document.getElementById('rowCount').textContent = `${S.n} / ${S.total}`;
+      document.getElementById('pgBar').style.width =
+        (S.total > 0 ? S.n / S.total * 100 : 0) + '%';
+
+      updateKPIs();
+      updateChBars();
+      addFeed(r);
+    }
+
+    if (msg.type === 'complete') {
+      es.close();
+      dot.className    = 'dot live';
+      badge.className  = 'status-badge live';
+      stxt.textContent = 'LIVE';
+      document.getElementById('pgBar').style.width = '100%';
+      document.getElementById('rowCount').textContent = `${S.n}행 완료`;
+      revealTable();
+
+      // Re-stream after 60 seconds with fresh data
+      setTimeout(() => {
+        Object.assign(S, {
+          cost: 0, revenue: 0, purchase: 0, impressions: 0, clicks: 0,
+          ch: {}, cmp: {}, n: 0, total: 0, maxRoas: 0.01,
+          filter: 'all', sortKey: 'cost', sortAsc: false,
+        });
+        document.getElementById('chBars').innerHTML = '';
+        document.getElementById('feedEl').innerHTML = '';
+        document.getElementById('pgBar').style.width = '0%';
+        document.getElementById('cmpSection').classList.remove('show');
+        connect();
+      }, 60_000);
+    }
+  };
+
+  es.onerror = () => {
+    es.close();
+    dot.className    = 'dot error';
+    badge.className  = 'status-badge';
+    stxt.textContent = 'RECONNECTING';
+    setTimeout(connect, 3000);
+  };
+}
+
+connect();
+</script>
+</body>
+</html>
